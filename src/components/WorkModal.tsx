@@ -15,6 +15,8 @@ type WorkProject = {
   logo?: string;
   logoPosition?: string;
   logoSize?: string;
+  code?: string;
+  demo?: string;
 };
 
 type WorkModalProps = {
@@ -119,6 +121,20 @@ const WorkModal = ({ project, onClose }: WorkModalProps) => {
           </div>
           <h2 className="work-modal-title">{project.title}</h2>
           <p className="work-modal-desc">{project.descLong}</p>
+          {(project.code || project.demo) && (
+            <div className="work-modal-links">
+              {project.code && (
+                <a href={project.code} target="_blank" rel="noopener noreferrer" className="work-modal-link">
+                  Code <span aria-hidden="true">↗</span>
+                </a>
+              )}
+              {project.demo && (
+                <a href={project.demo} target="_blank" rel="noopener noreferrer" className="work-modal-link">
+                  Live demo <span aria-hidden="true">↗</span>
+                </a>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>

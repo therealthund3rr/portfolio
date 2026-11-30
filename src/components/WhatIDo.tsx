@@ -15,10 +15,10 @@ const services = [
   },
   {
     index: "02",
-    title: "Mobile Development",
-    subtitle: "Cross-platform, native feel",
-    desc: "React Native and Expo for iOS and Android. Real apps with Supabase backends, smooth animations, and proper UX.",
-    tools: ["React Native", "Expo", "Supabase", "TypeScript"],
+    title: "Desktop, Web & Mobile Apps",
+    subtitle: "One product, the right platform",
+    desc: "Desktop apps in Rust and Tauri, web apps and sites in React and Next.js, mobile with React Native and Expo. Built end to end, from the first spec to the installer or the deploy.",
+    tools: ["Tauri", "Next.js", "React Native", "Supabase"],
   },
   {
     index: "03",
