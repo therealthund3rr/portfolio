@@ -93,7 +93,16 @@ const Work = () => {
             <div
               className="work-card"
               key={i}
+              role="button"
+              tabIndex={0}
+              aria-haspopup="dialog"
               onClick={() => setSelected(project)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setSelected(project);
+                }
+              }}
             >
               <div className="work-card-visual">
                 <div

@@ -37,9 +37,15 @@ const WorkModal = ({ project, onClose }: WorkModalProps) => {
   const modalRef = useRef<HTMLDivElement>(null);
   const scrollbarWidthRef = useRef(0);
   const savedScrollRef = useRef(0);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!project || !overlayRef.current || !modalRef.current) return;
+
+    // Remember the opener (the work card) so focus can return to it on close
+    openerRef.current = document.activeElement as HTMLElement | null;
+    closeBtnRef.current?.focus({ preventScroll: true });
 
     // Save scroll position before locking body (prevents scroll jump on close)
     scrollbarWidthRef.current = window.innerWidth - document.documentElement.clientWidth;
@@ -62,7 +68,29 @@ const WorkModal = ({ project, onClose }: WorkModalProps) => {
     gsap.fromTo(modalRef.current, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" });
 
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") handleClose();
+      if (e.key === "Escape") {
+        handleClose();
+        return;
+      }
+      if (e.key !== "Tab" || !modalRef.current) return;
+      // Keep Tab focus inside the dialog
+      const focusable = Array.from(
+        modalRef.current.querySelectorAll<HTMLElement>("a[href], button:not([disabled]), [tabindex]:not([tabindex='-1'])")
+      );
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+      if (!modalRef.current.contains(active)) {
+        e.preventDefault();
+        first.focus();
+      } else if (e.shiftKey && active === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener("keydown", handleEsc);
     return () => window.removeEventListener("keydown", handleEsc);
@@ -85,6 +113,7 @@ const WorkModal = ({ project, onClose }: WorkModalProps) => {
         window.scrollTo({ top: savedScrollRef.current, behavior: "instant" });
         lenis?.scrollTo(savedScrollRef.current, { immediate: true, force: true });
         lenis?.start();
+        openerRef.current?.focus({ preventScroll: true });
         // Re-enable without resetting progress or refreshing
         ScrollTrigger.getById("work-scroll")?.enable(false, false);
         onClose();
@@ -96,7 +125,14 @@ const WorkModal = ({ project, onClose }: WorkModalProps) => {
 
   return (
     <div className="work-modal-overlay" ref={overlayRef} onClick={handleClose}>
-      <div className="work-modal" ref={modalRef} onClick={(e) => e.stopPropagation()}>
+      <div
+        className="work-modal"
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="work-modal-title"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div
           className="work-modal-header"
           style={{ background: `linear-gradient(135deg, ${project.gradient[0]}, ${project.gradient[1]})` }}
@@ -116,7 +152,7 @@ const WorkModal = ({ project, onClose }: WorkModalProps) => {
               {project.title.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase()}
             </div>
           )}
-          <button className="work-modal-close" onClick={handleClose} aria-label="Close">
+          <button ref={closeBtnRef} className="work-modal-close" onClick={handleClose} aria-label="Close">
             ×
           </button>
         </div>
@@ -127,7 +163,7 @@ const WorkModal = ({ project, onClose }: WorkModalProps) => {
             </span>
             <span className="work-modal-tech">{project.tech}</span>
           </div>
-          <h2 className="work-modal-title">{project.title}</h2>
+          <h2 className="work-modal-title" id="work-modal-title">{project.title}</h2>
           <p className="work-modal-desc">{project.descLong}</p>
           {(project.code || project.demo) && (
             <div className="work-modal-links">
