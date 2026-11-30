@@ -99,7 +99,7 @@ export const config = {
       gradient: ["#7c2d12", "#ea580c"] as [string, string],
       logo: "/logo-buddy.svg",
       code: "https://github.com/therealthund3rr/buddy",
-      screenshots: [] as string[],
+      screenshots: ["/screen-buddy.webp", "/screen-buddy-2.webp"],
     },
     {
       title: "Swear Jar",
