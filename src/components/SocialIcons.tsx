@@ -8,25 +8,31 @@ const SocialIcons = () => {
     const social = document.getElementById("social") as HTMLElement;
     if (!social) return;
 
+    const cleanups: (() => void)[] = [];
+
     social.querySelectorAll<HTMLElement>("span").forEach((item) => {
       const link = item.querySelector("a") as HTMLElement;
       if (!link) return;
 
-      const rect = item.getBoundingClientRect();
-      let mouseX = rect.width / 2;
-      let mouseY = rect.height / 2;
+      const size = item.getBoundingClientRect();
+      let mouseX = size.width / 2;
+      let mouseY = size.height / 2;
       let currentX = 0;
       let currentY = 0;
 
+      let rafId = 0;
+      let running = true;
       const updatePosition = () => {
         currentX += (mouseX - currentX) * 0.1;
         currentY += (mouseY - currentY) * 0.1;
         link.style.setProperty("--siLeft", `${currentX}px`);
         link.style.setProperty("--siTop", `${currentY}px`);
-        requestAnimationFrame(updatePosition);
+        rafId = requestAnimationFrame(updatePosition);
       };
 
       const onMouseMove = (e: MouseEvent) => {
+        // re-read on every move so scroll/resize never leave a stale rect
+        const rect = item.getBoundingClientRect();
         const x = e.clientX - rect.left;
         const y = e.clientY - rect.top;
         if (x < 40 && x > 10 && y < 40 && y > 5) {
@@ -38,9 +44,30 @@ const SocialIcons = () => {
         }
       };
 
+      // Pause the loop while the icons are off screen
+      const observer = new IntersectionObserver(([entry]) => {
+        if (entry.isIntersecting && !running) {
+          running = true;
+          rafId = requestAnimationFrame(updatePosition);
+        } else if (!entry.isIntersecting && running) {
+          running = false;
+          cancelAnimationFrame(rafId);
+        }
+      });
+      observer.observe(item);
+
       document.addEventListener("mousemove", onMouseMove);
       updatePosition();
+
+      cleanups.push(() => {
+        running = false;
+        cancelAnimationFrame(rafId);
+        observer.disconnect();
+        document.removeEventListener("mousemove", onMouseMove);
+      });
     });
+
+    return () => cleanups.forEach((fn) => fn());
   }, []);
 
   return (

@@ -120,17 +120,17 @@ const Scene = () => {
           progress.loaded();
         });
 
-      document.addEventListener("mousemove", (event) => {
-        onMouseMove(event);
-      });
+      document.addEventListener("mousemove", onMouseMove);
       const landingDiv = document.getElementById("landingDiv");
       if (landingDiv) {
         landingDiv.addEventListener("touchmove", onTouchMove);
         landingDiv.addEventListener("touchend", onTouchEnd);
       }
 
+      let rafId = 0;
+      let isVisible = true;
       const animate = () => {
-        requestAnimationFrame(animate);
+        rafId = requestAnimationFrame(animate);
         if (headBone && headEnabled) {
           handleHeadRotation(
             headBone,
@@ -152,7 +152,22 @@ const Scene = () => {
       };
       animate();
 
+      // Pause rendering while the 3D canvas is off screen
+      const visibilityObserver = new IntersectionObserver(([entry]) => {
+        if (entry.isIntersecting && !isVisible) {
+          isVisible = true;
+          clock.getDelta(); // discard the time spent paused
+          rafId = requestAnimationFrame(animate);
+        } else if (!entry.isIntersecting && isVisible) {
+          isVisible = false;
+          cancelAnimationFrame(rafId);
+        }
+      });
+      visibilityObserver.observe(canvasDiv.current);
+
       return () => {
+        cancelAnimationFrame(rafId);
+        visibilityObserver.disconnect();
         clearTimeout(debounce);
         scene.clear();
         renderer.dispose();
@@ -160,8 +175,8 @@ const Scene = () => {
         if (canvasDiv.current) {
           canvasDiv.current.removeChild(renderer.domElement);
         }
+        document.removeEventListener("mousemove", onMouseMove);
         if (landingDiv) {
-          document.removeEventListener("mousemove", onMouseMove);
           landingDiv.removeEventListener("touchmove", onTouchMove);
           landingDiv.removeEventListener("touchend", onTouchEnd);
         }

@@ -19,13 +19,14 @@ const Cursor = () => {
     };
     document.addEventListener("mousemove", onMove);
 
-    requestAnimationFrame(function loop() {
+    let rafId = 0;
+    rafId = requestAnimationFrame(function loop() {
       if (!hover) {
         cursorPos.x += (mousePos.x - cursorPos.x) / 6;
         cursorPos.y += (mousePos.y - cursorPos.y) / 6;
         gsap.set(cursor, { x: cursorPos.x, y: cursorPos.y });
       }
-      requestAnimationFrame(loop);
+      rafId = requestAnimationFrame(loop);
     });
 
     document.querySelectorAll<HTMLElement>("[data-cursor]").forEach((el) => {
@@ -63,6 +64,7 @@ const Cursor = () => {
     });
 
     return () => {
+      cancelAnimationFrame(rafId);
       document.removeEventListener("mousemove", onMove);
     };
   }, []);
