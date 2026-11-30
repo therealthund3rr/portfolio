@@ -52,6 +52,7 @@
   font-weight: 600;
   margin: 0 0 8px;
   letter-spacing: -0.02em;
+  text-align: center;
 }
 
 .techstack-sub {
@@ -60,6 +61,7 @@
   font-weight: 300;
   letter-spacing: 0.04em;
   margin: 0 0 48px;
+  text-align: center;
 }
 
 /* Periodic table layout: row 1 has 2 items (like H/He), rows 2-3 have 9 each */
@@ -69,6 +71,7 @@
   grid-auto-rows: 104px;
   gap: 4px;
   max-width: 810px;
+  margin: 0 auto;
 }
 
 /* Row 1: only items 1 and 9 (like H and He) */
