@@ -36,9 +36,9 @@ const WorkModal = ({ project, onClose }: WorkModalProps) => {
   const overlayRef = useRef<HTMLDivElement>(null);
   const modalRef = useRef<HTMLDivElement>(null);
   const scrollbarWidthRef = useRef(0);
-  const savedScrollRef = useRef(0);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
+  const closingRef = useRef(false);
 
   useEffect(() => {
     if (!project || !overlayRef.current || !modalRef.current) return;
@@ -47,15 +47,12 @@ const WorkModal = ({ project, onClose }: WorkModalProps) => {
     openerRef.current = document.activeElement as HTMLElement | null;
     closeBtnRef.current?.focus({ preventScroll: true });
 
-    // Save scroll position before locking body (prevents scroll jump on close)
+    // Lock page scroll without moving it: position:fixed on body would reset
+    // window.scrollY to 0 and make every ScrollTrigger rewind behind the overlay.
+    closingRef.current = false;
     scrollbarWidthRef.current = window.innerWidth - document.documentElement.clientWidth;
-    savedScrollRef.current = window.scrollY;
-    // Stop Lenis so it stops capturing wheel/touch; lock body with position:fixed
-    // (overflow:hidden alone is ineffective because html has overflow-x:hidden)
     lenis?.stop();
-    document.body.style.position = "fixed";
-    document.body.style.width = "100%";
-    document.body.style.top = `-${savedScrollRef.current}px`;
+    document.documentElement.style.overflow = "hidden";
     if (scrollbarWidthRef.current > 0) {
       document.body.style.paddingRight = `${scrollbarWidthRef.current}px`;
     }
@@ -93,11 +90,22 @@ const WorkModal = ({ project, onClose }: WorkModalProps) => {
       }
     };
     window.addEventListener("keydown", handleEsc);
-    return () => window.removeEventListener("keydown", handleEsc);
+    return () => {
+      window.removeEventListener("keydown", handleEsc);
+      // Safety net if the modal unmounts without handleClose: never leave the page locked
+      unlockPage();
+    };
   }, [project]);
 
+  const unlockPage = () => {
+    document.documentElement.style.overflow = "";
+    document.body.style.paddingRight = "";
+    lenis?.start();
+  };
+
   const handleClose = () => {
-    if (!overlayRef.current || !modalRef.current) return;
+    if (!overlayRef.current || !modalRef.current || closingRef.current) return;
+    closingRef.current = true;
 
     gsap.to(modalRef.current, { opacity: 0, y: 10, duration: 0.18, ease: "power2.in" });
     gsap.to(overlayRef.current, {
@@ -105,14 +113,7 @@ const WorkModal = ({ project, onClose }: WorkModalProps) => {
       duration: 0.22,
       ease: "power2.in",
       onComplete: () => {
-        document.body.style.position = "";
-        document.body.style.width = "";
-        document.body.style.top = "";
-        document.body.style.paddingRight = "";
-        // Restore exact scroll position
-        window.scrollTo({ top: savedScrollRef.current, behavior: "instant" });
-        lenis?.scrollTo(savedScrollRef.current, { immediate: true, force: true });
-        lenis?.start();
+        unlockPage();
         openerRef.current?.focus({ preventScroll: true });
         // Re-enable without resetting progress or refreshing
         ScrollTrigger.getById("work-scroll")?.enable(false, false);
