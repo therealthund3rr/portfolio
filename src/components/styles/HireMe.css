@@ -1,7 +1,6 @@
 .hireme-section {
   min-height: 100vh;
-  max-height: 100vh;
-  overflow: hidden;
+  min-height: 100svh;
   display: flex;
   align-items: center;
   justify-content: center;

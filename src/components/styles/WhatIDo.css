@@ -121,6 +121,14 @@
   padding-top: 16px;
 }
 
+/* Narrow screens: copy wraps to more lines, so allow more room */
+@media (max-width: 900px) {
+  .whatido-item:hover .whatido-item-body,
+  .whatido-item-active .whatido-item-body {
+    max-height: 480px;
+  }
+}
+
 .whatido-desc {
   font-size: 14px;
   line-height: 1.7;
