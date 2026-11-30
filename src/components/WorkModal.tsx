@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import ScrollTrigger from "gsap/ScrollTrigger";
+import { lenis } from "./Navbar";
 import "./styles/WorkModal.css";
 
 type WorkProject = {
@@ -43,7 +44,11 @@ const WorkModal = ({ project, onClose }: WorkModalProps) => {
     // Save scroll position before locking body (prevents scroll jump on close)
     scrollbarWidthRef.current = window.innerWidth - document.documentElement.clientWidth;
     savedScrollRef.current = window.scrollY;
-    document.body.style.overflow = "hidden";
+    // Stop Lenis so it stops capturing wheel/touch; lock body with position:fixed
+    // (overflow:hidden alone is ineffective because html has overflow-x:hidden)
+    lenis?.stop();
+    document.body.style.position = "fixed";
+    document.body.style.width = "100%";
     document.body.style.top = `-${savedScrollRef.current}px`;
     if (scrollbarWidthRef.current > 0) {
       document.body.style.paddingRight = `${scrollbarWidthRef.current}px`;
@@ -72,11 +77,14 @@ const WorkModal = ({ project, onClose }: WorkModalProps) => {
       duration: 0.22,
       ease: "power2.in",
       onComplete: () => {
-        document.body.style.overflow = "";
+        document.body.style.position = "";
+        document.body.style.width = "";
         document.body.style.top = "";
         document.body.style.paddingRight = "";
         // Restore exact scroll position
         window.scrollTo({ top: savedScrollRef.current, behavior: "instant" });
+        lenis?.scrollTo(savedScrollRef.current, { immediate: true, force: true });
+        lenis?.start();
         // Re-enable without resetting progress or refreshing
         ScrollTrigger.getById("work-scroll")?.enable(false, false);
         onClose();
@@ -112,7 +120,7 @@ const WorkModal = ({ project, onClose }: WorkModalProps) => {
             ×
           </button>
         </div>
-        <div className="work-modal-body">
+        <div className="work-modal-body" data-lenis-prevent>
           <div className="work-modal-meta">
             <span className={`work-modal-status work-status-${project.status}`}>
               {statusLabel[project.status] ?? project.status}
